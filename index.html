@@ -1,0 +1,1675 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Фабрика Дракона — Тренажёр</title>
+<style>
+  :root {
+    --ink: #1e293b;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --primary: #f97316;
+    --primary-dark: #ea580c;
+    --accent: #8b5cf6;
+    --good: #10b981;
+    --good-soft: #ecfdf5;
+    --bad: #ef4444;
+    --bad-soft: #fef2f2;
+    --gold: #f59e0b;
+    --gold-soft: #fffbeb;
+    --bg: #fff7f2;
+    --card: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, 'Trebuchet MS', sans-serif;
+    color: var(--ink);
+    line-height: 1.45;
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at 12% 8%, rgba(251,146,60,.22), transparent 42%),
+      radial-gradient(circle at 88% 16%, rgba(139,92,246,.2), transparent 44%),
+      radial-gradient(circle at 50% 96%, rgba(16,185,129,.14), transparent 46%),
+      linear-gradient(155deg, #fffaf6 0%, #fff2ea 45%, #f4fbff 100%);
+    overflow-x: hidden;
+    padding-bottom: 60px;
+  }
+  #bgCanvas {
+    position: fixed; inset: 0;
+    width: 100%; height: 100%;
+    z-index: 0; pointer-events: none;
+  }
+  .app {
+    position: relative; z-index: 1;
+    max-width: 960px; margin: 0 auto;
+    padding: 18px 16px 40px;
+  }
+
+  /* ===== Шапка ===== */
+  .top {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap; margin-bottom: 16px;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 900;
+    font-size: clamp(18px, 2.8vw, 24px);
+  }
+  .brand .logo {
+    width: 46px; height: 46px; border-radius: 14px;
+    background: linear-gradient(135deg, #f97316, #ef4444);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px;
+    box-shadow: 0 8px 22px rgba(249,115,22,.4);
+  }
+  .brand .txt {
+    background: linear-gradient(135deg, #f97316, #ef4444 55%, #8b5cf6);
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent;
+    letter-spacing: -.01em;
+  }
+  .top-right {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .xp-badge {
+    background: #fff;
+    border: 2px solid #fde68a;
+    border-radius: 999px;
+    padding: 7px 16px;
+    font-weight: 900; font-size: 14px;
+    color: #b45309;
+    box-shadow: 0 6px 18px rgba(245,158,11,.2);
+    font-variant-numeric: tabular-nums;
+  }
+  .icon-btn {
+    background: #fff; border: 2px solid #dbe7ff;
+    border-radius: 999px; width: 40px; height: 40px;
+    font-size: 16px; cursor: pointer;
+    transition: .15s;
+  }
+  .icon-btn:hover { border-color: #a5b4fc; transform: scale(1.06); }
+
+  /* ===== Табы ===== */
+  .tabs {
+    display: flex; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .tab {
+    background: #fff;
+    border: 2px solid var(--line);
+    border-radius: 999px;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--muted);
+    transition: .18s;
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  .tab:hover { border-color: var(--primary); color: var(--primary); transform: translateY(-1px); }
+  .tab.active {
+    background: linear-gradient(135deg, #f97316, #ef4444);
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 8px 20px rgba(249,115,22,.35);
+  }
+
+  .tab-content { display: none; animation: fadeIn .3s ease; }
+  .tab-content.active { display: block; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .card {
+    background: var(--card);
+    border-radius: 22px;
+    padding: 22px;
+    box-shadow: 0 14px 40px rgba(30,64,175,.10);
+    border: 1px solid rgba(226,232,240,.9);
+    margin-bottom: 16px;
+  }
+  h1 { margin: 0 0 8px; font-size: clamp(22px, 3vw, 28px); }
+  h2 { margin: 0 0 10px; font-size: 19px; }
+  .lead { color: var(--muted); font-size: 14.5px; margin: 0 0 16px; }
+
+  /* ===== Разминка: подтабы ===== */
+  .subtabs {
+    display: flex; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .subtab {
+    background: #fff;
+    border: 2px solid var(--line);
+    border-radius: 14px;
+    padding: 9px 16px;
+    font-size: 13.5px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--muted);
+    transition: .18s;
+  }
+  .subtab:hover { border-color: var(--accent); color: var(--accent); }
+  .subtab.active {
+    background: linear-gradient(135deg, #8b5cf6, #6366f1);
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(139,92,246,.35);
+  }
+  .subview { display: none; }
+  .subview.active { display: block; animation: fadeIn .3s ease; }
+
+  /* ===== Схема признаков ===== */
+  .chart-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 12px;
+  }
+  .chart-card {
+    background: #fff;
+    border-radius: 18px;
+    padding: 16px;
+    border: 2px solid var(--line);
+    transition: transform .18s, border-color .18s, box-shadow .18s;
+    position: relative;
+    overflow: hidden;
+  }
+  .chart-card::before {
+    content: "";
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 4px;
+    background: var(--c, var(--accent));
+  }
+  .chart-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--c, var(--accent));
+    box-shadow: 0 10px 26px rgba(30,64,175,.12);
+  }
+  .cc-head {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 8px;
+  }
+  .cc-badge {
+    background: var(--c, var(--accent));
+    color: #fff;
+    font-weight: 900;
+    font-size: 15px;
+    padding: 5px 12px;
+    border-radius: 10px;
+    box-shadow: 0 4px 10px color-mix(in srgb, var(--c, var(--accent)) 35%, transparent);
+  }
+  .cc-title {
+    font-weight: 900;
+    font-size: 13px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .05em;
+  }
+  .cc-rule {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #334155;
+    margin-bottom: 12px;
+    line-height: 1.4;
+  }
+  .cc-example {
+    display: flex; gap: 8px; flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .cc-example input {
+    flex: 1;
+    min-width: 80px;
+    padding: 9px 12px;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 900;
+    border: 2px solid var(--line);
+    border-radius: 10px;
+    outline: none;
+    text-align: center;
+    background: #fcfdff;
+    transition: .15s;
+  }
+  .cc-example input:focus {
+    border-color: var(--c, var(--accent));
+    background: #fff;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--c, var(--accent)) 20%, transparent);
+  }
+  .cc-example button {
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 800;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    font-family: inherit;
+    background: var(--c, var(--accent));
+    color: #fff;
+    transition: .15s;
+  }
+  .cc-example button:hover { filter: brightness(1.1); }
+  .cc-result {
+    font-size: 13px;
+    font-weight: 700;
+    padding: 10px 12px;
+    border-radius: 10px;
+    line-height: 1.5;
+    margin-top: 4px;
+    animation: fadeIn .25s ease;
+  }
+  .cc-result.ok { background: var(--good-soft); color: #065f46; border-left: 4px solid var(--good); }
+  .cc-result.no { background: var(--bad-soft); color: #991b1b; border-left: 4px solid var(--bad); }
+  .cc-result.hidden { display: none; }
+
+  /* ===== Игра Да-Нет ===== */
+  .yn-header {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 10px; flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .yn-progress {
+    font-weight: 900; font-size: 14px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .yn-progress b { color: var(--primary); }
+  .yn-score {
+    background: var(--gold-soft);
+    border: 2px solid #fde68a;
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-weight: 900; font-size: 14px;
+    color: #b45309;
+  }
+  .yn-card {
+    background: #fff;
+    border-radius: 24px;
+    padding: 28px 24px;
+    text-align: center;
+    box-shadow: 0 14px 40px rgba(30,64,175,.10);
+    border: 2px solid var(--line);
+    margin-bottom: 14px;
+  }
+  .yn-number {
+    font-size: clamp(32px, 6vw, 48px);
+    font-weight: 900;
+    color: var(--primary);
+    letter-spacing: -.02em;
+    margin-bottom: 6px;
+  }
+  .yn-q {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--ink);
+    margin-bottom: 20px;
+  }
+  .yn-btns {
+    display: flex; gap: 14px; justify-content: center;
+    flex-wrap: wrap;
+  }
+  .yn-btn {
+    flex: 1;
+    min-width: 140px;
+    max-width: 220px;
+    padding: 18px 20px;
+    font-family: inherit;
+    font-size: 22px;
+    font-weight: 900;
+    cursor: pointer;
+    border: none;
+    border-radius: 18px;
+    transition: transform .15s, box-shadow .15s, filter .15s;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .yn-btn:active { transform: scale(.96); }
+  .yn-btn .emo { font-size: 32px; line-height: 1; }
+  .yn-btn.yes {
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #fff;
+    box-shadow: 0 10px 24px rgba(16,185,129,.35);
+  }
+  .yn-btn.yes:hover:not(:disabled) { filter: brightness(1.08); }
+  .yn-btn.no {
+    background: linear-gradient(135deg, #ef4444, #dc2626);
+    color: #fff;
+    box-shadow: 0 10px 24px rgba(239,68,68,.35);
+  }
+  .yn-btn.no:hover:not(:disabled) { filter: brightness(1.08); }
+  .yn-btn:disabled { opacity: .5; cursor: not-allowed; transform: none; filter: none; }
+  .yn-btn.correct { outline: 4px solid #fbbf24; outline-offset: 3px; }
+  .yn-btn.wrong { animation: shake .4s; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+  .yn-fb {
+    margin-top: 18px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.5;
+    text-align: center;
+    animation: fadeIn .25s ease;
+  }
+  .yn-fb.ok { background: var(--good-soft); color: #065f46; border: 1px solid #a7f3d0; }
+  .yn-fb.no { background: var(--bad-soft); color: #991b1b; border: 1px solid #fecaca; }
+  .yn-fb.hidden { display: none; }
+  .yn-next-wrap { text-align: center; margin-top: 12px; }
+
+  /* ===== Уровни ===== */
+  .level-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 14px;
+  }
+  .level-card {
+    background: #fff;
+    border-radius: 20px;
+    padding: 20px;
+    border: 2px solid var(--line);
+    cursor: pointer;
+    transition: transform .18s, border-color .18s, box-shadow .18s;
+    text-align: left;
+    font-family: inherit;
+    color: var(--ink);
+    position: relative;
+    overflow: hidden;
+  }
+  .level-card::before {
+    content: "";
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 4px;
+    background: var(--c, var(--primary));
+  }
+  .level-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--c, var(--primary));
+    box-shadow: 0 16px 40px rgba(30,64,175,.15);
+  }
+  .lc-emoji {
+    font-size: 34px; line-height: 1;
+    width: 60px; height: 60px; border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    background: color-mix(in srgb, var(--c, var(--primary)) 14%, transparent);
+    border: 1.5px solid color-mix(in srgb, var(--c, var(--primary)) 35%, transparent);
+    margin-bottom: 12px;
+  }
+  .lc-title {
+    font-weight: 900;
+    font-size: 17px;
+    margin-bottom: 4px;
+  }
+  .lc-desc {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  /* ===== Задачи ===== */
+  .task-header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .btn-back {
+    background: #fff;
+    border: 2px solid var(--line);
+    color: var(--ink);
+    border-radius: 12px;
+    padding: 8px 14px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: .15s;
+  }
+  .btn-back:hover { border-color: var(--primary); color: var(--primary); }
+  .task-progress {
+    font-weight: 900;
+    font-size: 14px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .task-progress b { color: var(--primary); }
+  .task-timer {
+    font-weight: 900;
+    font-size: 16px;
+    background: #fff;
+    border: 2px solid #fde68a;
+    border-radius: 12px;
+    padding: 7px 14px;
+    color: #b45309;
+    font-variant-numeric: tabular-nums;
+    transition: .3s;
+  }
+  .task-timer.timer-low {
+    background: var(--bad-soft);
+    border-color: #fca5a5;
+    color: #b91c1c;
+    animation: pulse 0.7s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.06); }
+  }
+
+  .timer-bar {
+    height: 10px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .timer-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #f97316, #fbbf24);
+    border-radius: 999px;
+    transition: width .5s linear, background .3s;
+  }
+  .timer-fill.timer-low {
+    background: linear-gradient(90deg, #ef4444, #dc2626);
+  }
+
+  .task-card {
+    background: #fff;
+    border-radius: 22px;
+    padding: 24px;
+    box-shadow: 0 14px 40px rgba(30,64,175,.10);
+    border: 2px solid var(--line);
+    margin-bottom: 14px;
+  }
+  .task-text {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.5;
+    color: var(--ink);
+    margin-bottom: 18px;
+    padding: 16px;
+    background: #fcfdff;
+    border-radius: 14px;
+    border-left: 4px solid var(--primary);
+  }
+  .task-input-row {
+    display: flex; gap: 10px; flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .task-input-row input {
+    flex: 1;
+    min-width: 160px;
+    padding: 13px 16px;
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 800;
+    border: 2px solid var(--line);
+    border-radius: 14px;
+    outline: none;
+    background: #fcfdff;
+    transition: .15s;
+  }
+  .task-input-row input:focus {
+    border-color: var(--primary);
+    background: #fff;
+    box-shadow: 0 0 0 4px rgba(249,115,22,.15);
+  }
+  .task-input-row input:disabled {
+    opacity: .6;
+    background: #f1f5f9;
+  }
+  .btn {
+    border: none;
+    border-radius: 14px;
+    padding: 12px 22px;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+    transition: transform .15s, box-shadow .15s, filter .15s;
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn.primary {
+    background: linear-gradient(135deg, #f97316, #ef4444);
+    color: #fff;
+    box-shadow: 0 8px 20px rgba(249,115,22,.35);
+  }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.gold {
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    color: #fff;
+    box-shadow: 0 8px 20px rgba(245,158,11,.4);
+  }
+  .btn.gold:hover { filter: brightness(1.08); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; filter: none; }
+  .btn.hidden { display: none; }
+
+  .task-fb {
+    padding: 14px 16px;
+    border-radius: 14px;
+    font-size: 14.5px;
+    font-weight: 700;
+    line-height: 1.5;
+    margin-bottom: 12px;
+    animation: fadeIn .25s ease;
+  }
+  .task-fb.ok { background: var(--good-soft); color: #065f46; border: 1px solid #a7f3d0; }
+  .task-fb.no { background: var(--bad-soft); color: #991b1b; border: 1px solid #fecaca; }
+  .task-fb.hidden { display: none; }
+
+  .task-score-line {
+    text-align: center;
+    font-weight: 900;
+    font-size: 15px;
+    color: var(--muted);
+    margin-top: 10px;
+  }
+  .task-score-line b { color: var(--primary); }
+
+  /* ===== Финал уровня ===== */
+  .level-complete {
+    text-align: center;
+    padding: 30px 24px;
+  }
+  .level-complete .emo {
+    font-size: 72px; line-height: 1; margin-bottom: 10px;
+    animation: bounce 1.4s ease infinite;
+  }
+  @keyframes bounce {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+  .level-complete h2 {
+    font-size: 24px; margin-bottom: 10px;
+  }
+  .level-complete .big-score {
+    font-size: 42px;
+    font-weight: 900;
+    color: var(--primary);
+    margin: 10px 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .level-complete .msg {
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+  .lc-actions {
+    display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;
+  }
+
+  /* ===== Тост ===== */
+  .toast {
+    position: fixed; left: 50%; top: 18px;
+    transform: translateX(-50%) translateY(-80px);
+    background: linear-gradient(135deg, #8b5cf6, #f97316);
+    color: #fff;
+    padding: 12px 22px;
+    border-radius: 14px;
+    font-weight: 900; font-size: 14px;
+    box-shadow: 0 12px 30px rgba(139,92,246,.45);
+    z-index: 200;
+    transition: transform .35s cubic-bezier(.34,1.56,.64,1), opacity .25s;
+    opacity: 0;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+  .hidden { display: none !important; }
+
+  /* ===== Ненавязчивая реклама ===== */
+  .promo-panel {
+    position: fixed;
+    right: 14px; bottom: 14px;
+    width: 240px;
+    background: rgba(255,255,255,.95);
+    backdrop-filter: blur(10px);
+    border: 1px solid #fed7aa;
+    border-radius: 18px;
+    padding: 12px 14px;
+    font-size: 12px;
+    line-height: 1.45;
+    z-index: 40;
+    color: #475569;
+    box-shadow: 0 10px 30px rgba(249,115,22,.18);
+    transition: .2s;
+  }
+  .promo-panel.collapsed { width: auto; padding: 8px 12px; cursor: pointer; }
+  .promo-panel.collapsed .promo-content { display: none; }
+  .promo-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-weight: 900; color: var(--primary);
+    margin-bottom: 6px; font-size: 12px;
+  }
+  .promo-close {
+    background: none; border: none;
+    color: var(--muted); font-size: 16px;
+    cursor: pointer; padding: 0 4px;
+  }
+  .promo-close:hover { color: #475569; }
+  .promo-panel .ad-label {
+    font-size: 9px; color: #94a3b8;
+    text-transform: uppercase; letter-spacing: .08em;
+    margin-bottom: 4px;
+  }
+  .promo-panel p { margin: 4px 0; }
+  .promo-panel a { color: var(--primary); font-weight: 800; text-decoration: none; }
+  .promo-panel a:hover { text-decoration: underline; }
+  .promo-panel b { color: var(--ink); }
+
+  .inline-promo {
+    background: linear-gradient(135deg, #fff7f2, #eef2ff);
+    border: 1px dashed #fed7aa;
+    border-radius: 16px;
+    padding: 14px 16px;
+    font-size: 13px;
+    color: #475569;
+    margin-top: 16px;
+    display: flex; align-items: center; gap: 12px;
+    flex-wrap: wrap;
+    line-height: 1.5;
+  }
+  .inline-promo .ip-ico {
+    font-size: 26px; line-height: 1;
+    flex-shrink: 0;
+  }
+  .inline-promo .ip-text { flex: 1; min-width: 200px; }
+  .inline-promo b { color: #b45309; }
+  .inline-promo a {
+    color: var(--accent); font-weight: 800;
+    text-decoration: none;
+  }
+  .inline-promo a:hover { text-decoration: underline; }
+
+  @media (max-width: 640px) {
+    .card { padding: 18px 16px; }
+    .task-text { font-size: 16px; padding: 14px; }
+    .task-input-row input { font-size: 15px; }
+    .cc-example input { font-size: 14px; }
+    .yn-number { font-size: 40px; }
+    .yn-btn { font-size: 18px; padding: 14px 12px; min-width: 120px; }
+    .yn-btn .emo { font-size: 26px; }
+    .promo-panel { width: 200px; right: 8px; bottom: 8px; font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="logo">🐉</div>
+      <div class="txt">Фабрика Дракона</div>
+    </div>
+    <div class="top-right">
+      <div class="xp-badge">⭐ <span id="xp">0</span> XP</div>
+      <button class="icon-btn" id="soundBtn" aria-label="Звук">🔊</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="warmup">🔥 Разминка</button>
+    <button class="tab" data-tab="tasks">📝 Задачи</button>
+  </nav>
+
+  <!-- ===== РАЗМИНКА ===== -->
+  <section id="tab-warmup" class="tab-content active">
+    <div class="subtabs">
+      <button class="subtab active" data-sub="chart">📋 Схема признаков</button>
+      <button class="subtab" data-sub="yesno">👏🦶 Да-Нет (хлопаем-топаем)</button>
+    </div>
+
+    <div id="chart-view" class="subview active">
+      <div class="card">
+        <h2>📋 Признаки делимости</h2>
+        <p class="lead">В каждой карточке — правило и пример. Можешь изменить число и нажать «Проверить»!</p>
+        <div class="chart-grid" id="chartGrid"></div>
+      </div>
+    </div>
+
+    <div id="yesno-view" class="subview">
+      <div class="card">
+        <div class="yn-header">
+          <div class="yn-progress">Вопрос <b id="ynNum">1</b> / 33</div>
+          <div class="yn-score">✅ <span id="ynScore">0</span></div>
+        </div>
+        <div class="yn-card">
+          <div class="yn-number" id="ynNumber">348</div>
+          <div class="yn-q" id="ynQuestion">коробок — делится на 2?</div>
+          <div class="yn-btns">
+            <button class="yn-btn yes" id="ynYes">
+              <span class="emo">👏</span>Да
+            </button>
+            <button class="yn-btn no" id="ynNo">
+              <span class="emo">🦶</span>Нет
+            </button>
+          </div>
+          <div class="yn-fb hidden" id="ynFb"></div>
+          <div class="yn-next-wrap hidden" id="ynNextWrap">
+            <button class="btn primary" id="ynNext">Следующий →</button>
+          </div>
+        </div>
+        <div class="yn-progress" style="text-align:center;margin-top:8px;">
+          Прогресс: <b><span id="ynProgressFill">0</span>%</b>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== ЗАДАЧИ ===== -->
+  <section id="tab-tasks" class="tab-content">
+    <div id="tasks-level-select">
+      <div class="card">
+        <h2>Выбери уровень</h2>
+        <p class="lead">20 задач, каждая с таймером на 2 минуты. Набирай XP и решай!</p>
+        <div class="level-cards">
+          <button class="level-card" data-level="1" style="--c: #10b981;">
+            <div class="lc-emoji">🌱</div>
+            <div class="lc-title">Уровень 1</div>
+            <div class="lc-desc">Простые задачи: остатки, НОД/НОК, дни недели, улитка</div>
+          </button>
+          <button class="level-card" data-level="2" style="--c: #3b82f6;">
+            <div class="lc-emoji">🚀</div>
+            <div class="lc-title">Уровень 2</div>
+            <div class="lc-desc">Средние: остатки, последние цифры, циклы, НОД·НОК = a·b</div>
+          </button>
+          <button class="level-card" data-level="3" style="--c: #f59e0b;">
+            <div class="lc-emoji">⚡</div>
+            <div class="lc-title">Уровень 3</div>
+            <div class="lc-desc">Олимпиадные: комбинации остатков, рукопожатия, циклы</div>
+          </button>
+        </div>
+
+        <div class="inline-promo">
+          <div class="ip-ico">🎓</div>
+          <div class="ip-text">
+            <b>Реклама.</b> Хочешь прокачать не только остатки и делимость, но и всю математику?
+            В «Мягкой математике» — подготовка к ОГЭ/ЕГЭ и олимпиадам без стресса.
+            <b>Умным быть круто!</b>
+            📚 <a href="https://vk.com/smartskillsmaria" target="_blank" rel="noopener">Подписаться на группу</a>
+            · 💬 <a href="https://vk.com/im/convo/-229273902?entrypoint=community_page&tab=all" target="_blank" rel="noopener">Написать Марии Абрамовой</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tasks-view" class="hidden">
+      <div class="task-header">
+        <button class="btn-back" id="taskBack">← К уровням</button>
+        <div class="task-progress">Задача <b id="taskNum">1</b> / 20</div>
+        <div class="task-timer" id="taskTimer">⏱ 2:00</div>
+      </div>
+
+      <div class="timer-bar">
+        <div class="timer-fill" id="timerFill"></div>
+      </div>
+
+      <div class="task-card">
+        <div class="task-text" id="taskText"></div>
+        <div class="task-input-row">
+          <input type="text" id="taskInput" placeholder="Введи ответ…" autocomplete="off">
+          <button class="btn primary" id="taskCheck">✓ Ответить</button>
+        </div>
+        <div class="task-fb hidden" id="taskFb"></div>
+        <button class="btn gold hidden" id="taskNext">Следующая →</button>
+      </div>
+
+      <div class="task-score-line">
+        Очки: <b id="taskScore">0</b> / 20
+      </div>
+    </div>
+
+    <div id="tasks-complete" class="hidden">
+      <div class="card level-complete">
+        <div class="emo" id="lcEmoji">🎉</div>
+        <h2 id="lcTitle">Уровень пройден!</h2>
+        <div class="big-score" id="lcScore">20 / 20</div>
+        <div class="msg" id="lcMsg"></div>
+        <div class="lc-actions">
+          <button class="btn primary" id="lcBack">← К уровням</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Ненавязчивая реклама (сворачиваемая) -->
+<div class="promo-panel" id="promoPanel">
+  <div class="promo-head">
+    <span>📢 Мягкая математика</span>
+    <button class="promo-close" id="promoToggle" aria-label="Свернуть">×</button>
+  </div>
+  <div class="promo-content">
+    <div class="ad-label">Реклама</div>
+    <p>Готовишься к <b>ОГЭ/ЕГЭ</b> или любишь олимпиадные задачи? В школе «Мягкая математика» занятия идут без стресса и страха. <b>Умным быть круто!</b></p>
+    <p>📚 <a href="https://vk.com/smartskillsmaria" target="_blank" rel="noopener">vk.com/smartskillsmaria</a></p>
+    <p>💬 Вопросы — Марии Абрамовой: <a href="https://vk.com/im/convo/-229273902?entrypoint=community_page&tab=all" target="_blank" rel="noopener">написать в ВК</a></p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   ДАННЫЕ: СХЕМА ПРИЗНАКОВ ДЕЛИМОСТИ
+   ============================================================ */
+const DIV_RULES = [
+  { d: 2,  rule: 'Последняя цифра чётная (0, 2, 4, 6, 8)', example: 348, color: '#10b981' },
+  { d: 5,  rule: 'Оканчивается на 0 или 5', example: 345, color: '#3b82f6' },
+  { d: 10, rule: 'Оканчивается на 0', example: 1230, color: '#8b5cf6' },
+  { d: 3,  rule: 'Сумма цифр делится на 3', example: 123, color: '#f59e0b' },
+  { d: 9,  rule: 'Сумма цифр делится на 9', example: 729, color: '#f97316' },
+  { d: 4,  rule: 'Две последние цифры делятся на 4', example: 1236, color: '#06b6d4' },
+  { d: 8,  rule: 'Три последние цифры делятся на 8', example: 1232, color: '#ec4899' },
+  { d: 6,  rule: 'Делится на 2 И на 3', example: 1236, color: '#6366f1' },
+  { d: 11, rule: 'Чередующаяся сумма цифр делится на 11', example: 1001, color: '#14b8a6' }
+];
+
+/* ============================================================
+   ДАННЫЕ: ДА-НЕТ ИГРА (33 вопроса)
+   ============================================================ */
+const YESNO = [
+  // На 2
+  { num: 348, d: 2, ans: true,  why: 'Последняя цифра 8 — чётная → делится ✓' },
+  { num: 471, d: 2, ans: false, why: 'Последняя цифра 1 — нечётная → не делится ✗' },
+  { num: 1000, d: 2, ans: true,  why: 'Последняя цифра 0 — чётная → делится ✓' },
+  // На 5
+  { num: 345, d: 5, ans: true,  why: 'Оканчивается на 5 → делится ✓' },
+  { num: 472, d: 5, ans: false, why: 'Оканчивается на 2, а не на 0 или 5 → не делится ✗' },
+  { num: 1005, d: 5, ans: true,  why: 'Оканчивается на 5 → делится ✓' },
+  // На 10
+  { num: 1230, d: 10, ans: true,  why: 'Оканчивается на 0 → делится ✓' },
+  { num: 1235, d: 10, ans: false, why: 'Оканчивается на 5, а не на 0 → не делится ✗' },
+  // На 3
+  { num: 123, d: 3, ans: true,  why: '1+2+3=6, 6:3=2 → делится ✓' },
+  { num: 456, d: 3, ans: true,  why: '4+5+6=15, 15:3=5 → делится ✓' },
+  { num: 789, d: 3, ans: true,  why: '7+8+9=24, 24:3=8 → делится ✓' },
+  { num: 124, d: 3, ans: false, why: '1+2+4=7, 7 не делится на 3 → не делится ✗' },
+  // На 9
+  { num: 729, d: 9, ans: true,  why: '7+2+9=18, 18:9=2 → делится ✓' },
+  { num: 1234, d: 9, ans: false, why: '1+2+3+4=10, 10 не делится на 9 → не делится ✗' },
+  { num: 999, d: 9, ans: true,  why: '9+9+9=27, 27:9=3 → делится ✓' },
+  { num: 567, d: 9, ans: true,  why: '5+6+7=18, 18:9=2 → делится ✓' },
+  // На 4
+  { num: 1236, d: 4, ans: true,  why: '36:4=9 → делится ✓' },
+  { num: 1234, d: 4, ans: false, why: '34 не делится на 4 → не делится ✗' },
+  { num: 1000, d: 4, ans: true,  why: '00 — это 0, 0:4=0 → делится ✓' },
+  { num: 5678, d: 4, ans: false, why: '78 не делится на 4 → не делится ✗' },
+  // На 8
+  { num: 1000, d: 8, ans: true,  why: '1000:8=125 → делится ✓' },
+  { num: 1232, d: 8, ans: true,  why: '232:8=29 → делится ✓' },
+  { num: 1234, d: 8, ans: false, why: '234 не делится на 8 → не делится ✗' },
+  { num: 5672, d: 8, ans: true,  why: '672:8=84 → делится ✓' },
+  // На 6
+  { num: 1236, d: 6, ans: true,  why: 'Чётное + 1+2+3+6=12 → делится ✓' },
+  { num: 1234, d: 6, ans: false, why: 'Чётное, но 1+2+3+4=10, 10:3 — нет → не делится ✗' },
+  { num: 7770, d: 6, ans: true,  why: 'Чётное + 7+7+7+0=21, 21:3=7 → делится ✓' },
+  { num: 4563, d: 6, ans: false, why: 'Нечётное → не делится ✗' },
+  // На 11
+  { num: 121, d: 11, ans: true,  why: '1−2+1=0 → 0 делится на 11 → делится ✓' },
+  { num: 1001, d: 11, ans: true,  why: '1−0+0−1=0 → делится ✓' },
+  { num: 1234, d: 11, ans: false, why: '1−2+3−4=−2 → не делится ✗' },
+  { num: 5676, d: 11, ans: true,  why: '5−6+7−6=0 → делится ✓' },
+  { num: 987654, d: 11, ans: false, why: '9−8+7−6+5−4=3 → не делится ✗' }
+];
+
+/* ============================================================
+   ДАННЫЕ: ЗАДАЧИ (3 уровня × 20)
+   ============================================================ */
+const LEVELS = {
+  1: [
+    { text: '50 коробок упаковывают по 6. Сколько полных упаковок и остаток?', answer: '8 упаковок, остаток 2', nums: [8, 2] },
+    { text: '100 монет делят на 7 рабочих поровну. Сколько каждому и остаток?', answer: '14 каждому, остаток 2', nums: [14, 2] },
+    { text: 'Число коробок при делении на 5 даёт остаток 3. Какой остаток даст удвоенное число?', answer: '1', nums: [1] },
+    { text: 'Число при делении на 9 даёт остаток 4. Какой остаток даст утроенное число?', answer: '3', nums: [3] },
+    { text: 'Два маяка мигают каждые 6 и 8 минут. Через сколько минут мигнут вместе?', answer: '24', nums: [24] },
+    { text: 'Автобусы отправляются каждые 10 и 15 минут. Через сколько минут уйдут вместе?', answer: '30', nums: [30] },
+    { text: 'Найди НОД(18, 24).', answer: '6', nums: [6] },
+    { text: 'Найди НОК(12, 18).', answer: '36', nums: [36] },
+    { text: 'Сегодня понедельник. Какой день будет через 30 дней?', answer: 'среда', accept: ['среда', 'в среду', 'среду'] },
+    { text: 'Сегодня понедельник. Какой день будет через 100 дней?', answer: 'среда', accept: ['среда', 'в среду', 'среду'] },
+    { text: 'Улитка ползёт по столбу 10 м: днём +3 м, ночью −2 м. За сколько дней доберётся?', answer: '8', nums: [8] },
+    { text: '60 коробок упаковывают по 8. Сколько упаковок и остаток?', answer: '7 упаковок, остаток 4', nums: [7, 4] },
+    { text: '75 конфет делят на 9 подарков. Остаток?', answer: '3', nums: [3] },
+    { text: 'Какие остатки может давать квадрат целого числа при делении на 4? Напиши через запятую.', answer: '0 или 1', nums: [0, 1] },
+    { text: 'Может ли квадрат целого числа при делении на 4 дать остаток 2?', answer: 'нет', accept: ['нет', 'не может', 'не может быть'] },
+    { text: 'Один станок включается каждые 4 часа, другой — каждые 6 часов. Через сколько часов включатся вместе?', answer: '12', nums: [12] },
+    { text: 'Найди НОД(30, 45).', answer: '15', nums: [15] },
+    { text: 'Найди НОК(8, 12).', answer: '24', nums: [24] },
+    { text: '120 коробок упаковывают по 11. Сколько упаковок и остаток?', answer: '10 упаковок, остаток 10', nums: [10, 10] },
+    { text: '100 коробок упаковывают по 9. Сколько упаковок и остаток?', answer: '11 упаковок, остаток 1', nums: [11, 1] }
+  ],
+  2: [
+    { text: 'Число при делении на 7 даёт остаток 5, а при делении на 8 — остаток 3. Наименьшее такое число?', answer: '19', nums: [19] },
+    { text: 'Число при делении на 5 даёт остаток 3, а при делении на 6 — остаток 4. Наименьшее?', answer: '28', nums: [28] },
+    { text: 'Число при делении на 12 даёт остаток 7, а при делении на 15 — остаток 10. Наименьшее?', answer: '55', nums: [55] },
+    { text: 'НОД двух чисел 8, НОК 120, одно число 24. Найди второе.', answer: '40', nums: [40] },
+    { text: 'НОД двух чисел 6, НОК 72, одно число 18. Найди второе.', answer: '24', nums: [24] },
+    { text: '48 конфет и 36 пряников раскладывают в одинаковые подарки без остатка. Наибольшее число подарков?', answer: '12', nums: [12] },
+    { text: 'Коробки упаковывают по 12 и по 15. Через сколько штук партии совпадут?', answer: '60', nums: [60] },
+    { text: 'Три станка включаются каждые 5, 6 и 10 минут. Через сколько минут включатся вместе?', answer: '30', nums: [30] },
+    { text: 'Сегодня понедельник. Какой день будет через 2025 дней?', answer: 'среда', accept: ['среда', 'в среду', 'среду'] },
+    { text: 'Какова последняя цифра числа 2¹⁰⁰?', answer: '6', nums: [6] },
+    { text: 'Какова последняя цифра числа 3¹⁰⁰?', answer: '1', nums: [1] },
+    { text: 'Найди остаток от деления 100 на 7.', answer: '2', nums: [2] },
+    { text: 'Найди остаток от деления 1000 на 9.', answer: '1', nums: [1] },
+    { text: 'Найди остаток от деления 123456 на 9.', answer: '3', nums: [3] },
+    { text: 'Найди остаток от деления 123456 на 11.', answer: '3', nums: [3] },
+    { text: 'Улитка ползёт по столбу 20 м: днём +4 м, ночью −2 м. За сколько дней доберётся?', answer: '9', nums: [9] },
+    { text: 'Сколько раз за сутки совпадают минутная и часовая стрелки?', answer: '22', nums: [22] },
+    { text: 'Два велосипедиста стартуют вместе: один возвращается через 15 минут, другой — через 20. Через сколько минут встретятся на старте?', answer: '60', nums: [60] },
+    { text: 'Число коробок меньше 100: при делении на 6 остаток 4, при делении на 8 остаток 6. Наименьшее?', answer: '22', nums: [22] },
+    { text: 'Число при делении на 10 даёт остаток 7, а при делении на 11 — остаток 8. Наименьшее?', answer: '107', nums: [107] }
+  ],
+  3: [
+    { text: 'Число при делении на 3 даёт остаток 1, на 4 — остаток 2, на 5 — остаток 3. Наименьшее?', answer: '58', nums: [58] },
+    { text: 'Число при делении на 5 даёт остаток 4, на 6 — 5, на 7 — 6. Наименьшее?', answer: '209', nums: [209] },
+    { text: 'Делится ли сумма трёх последовательных чисел на 3?', answer: 'да', accept: ['да', 'делится', 'да делится'] },
+    { text: 'Чётно ли произведение двух последовательных чисел?', answer: 'да', accept: ['да', 'чётно', 'четно'] },
+    { text: 'На доске 1, 2, …, 10. Стирают два числа и пишут их сумму. Что останется после 9 ходов?', answer: '55', nums: [55] },
+    { text: '25 учеников обменялись рукопожатиями так, что каждый пожал нечётное число рук. Возможно ли?', answer: 'нет', accept: ['нет', 'невозможно', 'не возможно', 'не может'] },
+    { text: 'Можно ли разменять 25 монет монетами по 2 и 5, используя оба вида?', answer: 'да (5 + 10·2)', check: (inp) => {
+        const n = inp.toLowerCase();
+        if (n.includes('да') || n.includes('можно')) return true;
+        const nums = new Set((inp.match(/\d+/g) || []).map(Number));
+        return nums.has(5) && nums.has(2);
+      }
+    },
+    { text: 'Число при делении на 7 даёт остаток 5. Какой остаток даст удвоенное число?', answer: '3', nums: [3] },
+    { text: 'Может ли квадрат целого числа при делении на 8 дать остаток 2?', answer: 'нет', accept: ['нет', 'не может', 'не может быть'] },
+    { text: 'Какова последняя цифра числа 2¹⁰⁰?', answer: '6', nums: [6] },
+    { text: 'Число при делении на 2, 3, 4, 5, 6 даёт остатки 1, 2, 3, 4, 5. Наименьшее?', answer: '59', nums: [59] },
+    { text: 'Число при делении на 8 даёт остаток 5, а при делении на 9 — остаток 4. Наименьшее?', answer: '13', nums: [13] },
+    { text: 'НОД двух чисел 12, НОК 180, одно число 36. Найди второе.', answer: '60', nums: [60] },
+    { text: 'Сумма двух чисел 72, их НОД равен 8. Найди все пары. Напиши все числа через запятую.', answer: '(8, 64), (16, 56), (32, 40)', check: (inp) => {
+        const nums = new Set((inp.match(/\d+/g) || []).map(Number));
+        return [8, 16, 32, 40, 56, 64].every(n => nums.has(n));
+      }
+    },
+    { text: 'Число при делении на 11 даёт остаток 7. Какой остаток даст утроенное число?', answer: '10', nums: [10] },
+    { text: 'Пять друзей обменялись рукопожатиями. Сколько было рукопожатий?', answer: '10', nums: [10] },
+    { text: 'В турнире 6 команд, каждая сыграла с каждой по разу. Сколько матчей?', answer: '15', nums: [15] },
+    { text: 'Улитка ползёт по столбу 15 м: днём +4 м, ночью −3 м. За сколько дней доберётся?', answer: '12', nums: [12] },
+    { text: 'Найди остаток от деления 100! на 9.', answer: '0', nums: [0] },
+    { text: 'Какова последняя цифра числа 7¹⁰⁰?', answer: '1', nums: [1] }
+  ]
+};
+
+/* ============================================================
+   СОСТОЯНИЕ
+   ============================================================ */
+const LS = 'dragonFactoryTrainer_v1';
+const S = loadState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(LS);
+    if (raw) {
+      const p = JSON.parse(raw);
+      return {
+        xp: Number(p.xp) || 0,
+        soundOn: p.soundOn !== false,
+        ynScore: Number(p.ynScore) || 0,
+        ynIdx: Number(p.ynIdx) || 0,
+        ynDone: !!p.ynDone
+      };
+    }
+  } catch (e) {}
+  return { xp: 0, soundOn: true, ynScore: 0, ynIdx: 0, ynDone: false };
+}
+function saveState() {
+  try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {}
+}
+
+const T = {
+  tab: 'warmup',
+  sub: 'chart',
+  ynIdx: S.ynIdx,
+  ynScore: S.ynScore,
+  ynAnswered: false,
+  level: 0,
+  idx: 0,
+  score: 0,
+  answered: false,
+  timerLeft: 120,
+  timerTotal: 120,
+  timerId: null
+};
+
+/* ============================================================
+   ЗВУК
+   ============================================================ */
+let audioCtx = null;
+function beep(freq, start, dur, type, vol) {
+  if (!S.soundOn) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const now = audioCtx.currentTime + (start || 0);
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type || 'sine';
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(vol || 0.07, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(now); o.stop(now + dur);
+  } catch (e) {}
+}
+function sfx(kind) {
+  if (kind === 'ok')    { beep(660, 0, .12); beep(880, .08, .16); beep(1100, .18, .2); }
+  if (kind === 'bad')   { beep(200, 0, .25, 'sawtooth', .06); }
+  if (kind === 'win')   { [523, 659, 784, 1046].forEach((f, i) => beep(f, i * .1, .22, 'triangle', .07)); }
+  if (kind === 'click') { beep(520, 0, .06, 'sine', .05); }
+  if (kind === 'time')  { beep(180, 0, .3, 'sawtooth', .08); }
+}
+
+/* ============================================================
+   ТОСТ
+   ============================================================ */
+let toastTimeout = null;
+function toast(text) {
+  const el = document.getElementById('toast');
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+/* ============================================================
+   XP
+   ============================================================ */
+function addXP(n) {
+  S.xp += n;
+  saveState();
+  document.getElementById('xp').textContent = S.xp;
+}
+
+/* ============================================================
+   ПРОВЕРКА ДЕЛИМОСТИ
+   ============================================================ */
+function divisibilityCheck(n, d) {
+  const s = String(Math.abs(n));
+  const sum = str => str.split('').reduce((a, b) => a + Number(b), 0);
+
+  switch (d) {
+    case 2:
+      return { ok: n % 2 === 0, steps: `Последняя цифра: ${s[s.length - 1]} — ${n % 2 === 0 ? 'чётная' : 'нечётная'}` };
+    case 5:
+      return { ok: n % 5 === 0, steps: `Последняя цифра: ${s[s.length - 1]} — ${n % 5 === 0 ? 'подходит (0 или 5)' : 'не подходит (не 0 и не 5)'}` };
+    case 10:
+      return { ok: n % 10 === 0, steps: `Последняя цифра: ${s[s.length - 1]} — ${n % 10 === 0 ? '0' : 'не 0'}` };
+    case 3: {
+      const sm = sum(s);
+      const digits = s.split('').join('+');
+      return { ok: sm % 3 === 0, steps: `Сумма цифр: ${digits} = ${sm} → ${sm % 3 === 0 ? 'делится на 3' : 'не делится на 3'}` };
+    }
+    case 9: {
+      const sm = sum(s);
+      const digits = s.split('').join('+');
+      return { ok: sm % 9 === 0, steps: `Сумма цифр: ${digits} = ${sm} → ${sm % 9 === 0 ? 'делится на 9' : 'не делится на 9'}` };
+    }
+    case 4: {
+      const last2 = s.length >= 2 ? Number(s.slice(-2)) : Number(s);
+      return { ok: last2 % 4 === 0, steps: `Последние 2 цифры: ${last2} → ${last2 % 4 === 0 ? 'делится на 4' : 'не делится на 4'}` };
+    }
+    case 8: {
+      const last3 = s.length >= 3 ? Number(s.slice(-3)) : Number(s);
+      return { ok: last3 % 8 === 0, steps: `Последние 3 цифры: ${last3} → ${last3 % 8 === 0 ? 'делится на 8' : 'не делится на 8'}` };
+    }
+    case 6: {
+      const ok2 = n % 2 === 0;
+      const ok3 = sum(s) % 3 === 0;
+      return { ok: ok2 && ok3, steps: `На 2: ${ok2 ? 'да' : 'нет'} · На 3: ${ok3 ? 'да' : 'нет'} → ${ok2 && ok3 ? 'делится на 6' : 'не делится на 6'}` };
+    }
+    case 11: {
+      const digits = s.split('').map(Number);
+      let alt = 0;
+      digits.forEach((digit, i) => alt += (i % 2 === 0 ? 1 : -1) * digit);
+      return { ok: alt % 11 === 0, steps: `Чередование: ${digits.map((v, i) => (i % 2 === 0 ? '+' : '−') + v).join('')} = ${alt} → ${alt % 11 === 0 ? 'делится на 11' : 'не делится на 11'}` };
+    }
+  }
+  return { ok: false, steps: '?' };
+}
+
+/* ============================================================
+   РЕНДЕР: СХЕМА
+   ============================================================ */
+function renderChart() {
+  const grid = document.getElementById('chartGrid');
+  grid.innerHTML = '';
+
+  DIV_RULES.forEach((r, i) => {
+    const card = document.createElement('div');
+    card.className = 'chart-card';
+    card.style.setProperty('--c', r.color);
+
+    card.innerHTML = `
+      <div class="cc-head">
+        <div class="cc-badge">НА ${r.d}</div>
+        <div class="cc-title">Признак</div>
+      </div>
+      <div class="cc-rule">${r.rule}</div>
+      <div class="cc-example">
+        <input type="text" id="chart-in-${i}" value="${r.example}" inputmode="numeric" maxlength="10">
+        <button type="button" id="chart-btn-${i}">Проверить</button>
+      </div>
+      <div class="cc-result hidden" id="chart-res-${i}"></div>
+    `;
+
+    grid.appendChild(card);
+  });
+
+  DIV_RULES.forEach((r, i) => {
+    const input = document.getElementById('chart-in-' + i);
+    const btn = document.getElementById('chart-btn-' + i);
+    const res = document.getElementById('chart-res-' + i);
+
+    input.addEventListener('input', () => {
+      input.value = input.value.replace(/[^\d]/g, '').slice(0, 10);
+    });
+
+    btn.addEventListener('click', () => {
+      const val = Number(input.value);
+      if (!val || val < 0) {
+        res.className = 'cc-result no';
+        res.textContent = 'Введи целое число';
+        res.classList.remove('hidden');
+        return;
+      }
+      const { ok, steps } = divisibilityCheck(val, r.d);
+      res.className = 'cc-result ' + (ok ? 'ok' : 'no');
+      res.textContent = `${val}: ${steps} → ${ok ? '✓ ДЕЛИТСЯ' : '✗ НЕ ДЕЛИТСЯ'}`;
+      res.classList.remove('hidden');
+      sfx(ok ? 'ok' : 'bad');
+    });
+  });
+}
+
+/* ============================================================
+   РЕНДЕР: ДА-НЕТ
+   ============================================================ */
+function renderYesNo() {
+  if (T.ynIdx >= YESNO.length) {
+    document.getElementById('ynNumber').textContent = '🏆';
+    document.getElementById('ynQuestion').textContent = `Игра окончена! Твой результат: ${T.ynScore} / ${YESNO.length}`;
+    document.getElementById('ynYes').classList.add('hidden');
+    document.getElementById('ynNo').classList.add('hidden');
+    document.getElementById('ynFb').classList.add('hidden');
+    document.getElementById('ynNextWrap').classList.add('hidden');
+
+    const card = document.querySelector('.yn-card');
+    let restartBtn = document.getElementById('ynRestart');
+    if (!restartBtn) {
+      restartBtn = document.createElement('button');
+      restartBtn.id = 'ynRestart';
+      restartBtn.className = 'btn primary';
+      restartBtn.textContent = '🔄 Играть заново';
+      restartBtn.style.marginTop = '16px';
+      restartBtn.addEventListener('click', () => {
+        T.ynIdx = 0;
+        T.ynScore = 0;
+        T.ynAnswered = false;
+        S.ynIdx = 0;
+        S.ynScore = 0;
+        saveState();
+        document.getElementById('ynYes').classList.remove('hidden');
+        document.getElementById('ynNo').classList.remove('hidden');
+        renderYesNo();
+      });
+      card.appendChild(restartBtn);
+    }
+    restartBtn.style.display = '';
+    return;
+  }
+
+  const item = YESNO[T.ynIdx];
+  T.ynAnswered = false;
+
+  document.getElementById('ynNum').textContent = T.ynIdx + 1;
+  document.getElementById('ynScore').textContent = T.ynScore;
+  document.getElementById('ynNumber').textContent = item.num;
+  document.getElementById('ynQuestion').textContent = `— делится на ${item.d}?`;
+
+  const yes = document.getElementById('ynYes');
+  const no = document.getElementById('ynNo');
+  yes.disabled = false;
+  no.disabled = false;
+  yes.classList.remove('correct', 'wrong');
+  no.classList.remove('correct', 'wrong');
+
+  const fb = document.getElementById('ynFb');
+  fb.className = 'yn-fb hidden';
+  fb.textContent = '';
+
+  document.getElementById('ynNextWrap').classList.add('hidden');
+  document.getElementById('ynProgressFill').textContent = Math.round(T.ynIdx / YESNO.length * 100);
+
+  const restartBtn = document.getElementById('ynRestart');
+  if (restartBtn) restartBtn.style.display = 'none';
+}
+
+function ynAnswer(userYes) {
+  if (T.ynAnswered) return;
+  T.ynAnswered = true;
+  const item = YESNO[T.ynIdx];
+  const correct = userYes === item.ans;
+
+  const yes = document.getElementById('ynYes');
+  const no = document.getElementById('ynNo');
+  yes.disabled = true;
+  no.disabled = true;
+
+  const chosen = userYes ? yes : no;
+  if (correct) {
+    chosen.classList.add('correct');
+    T.ynScore++;
+    S.ynScore = T.ynScore;
+    S.ynIdx = T.ynIdx;
+    saveState();
+    addXP(5);
+    sfx('ok');
+  } else {
+    chosen.classList.add('wrong');
+    const correctBtn = item.ans ? yes : no;
+    correctBtn.classList.add('correct');
+    sfx('bad');
+  }
+
+  const fb = document.getElementById('ynFb');
+  fb.className = 'yn-fb ' + (correct ? 'ok' : 'no');
+  fb.textContent = (correct ? '✅ Верно! ' : '❌ Неверно. ') + item.why;
+  fb.classList.remove('hidden');
+
+  document.getElementById('ynScore').textContent = T.ynScore;
+  document.getElementById('ynNextWrap').classList.remove('hidden');
+}
+
+function ynNext() {
+  T.ynIdx++;
+  S.ynIdx = T.ynIdx;
+  saveState();
+  renderYesNo();
+  sfx('click');
+}
+
+/* ============================================================
+   ПРОВЕРКА ЗАДАЧ
+   ============================================================ */
+function normStr(s) {
+  return String(s).toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
+}
+
+function isCorrect(input, task) {
+  if (task.check) return task.check(input);
+
+  const inp = normStr(input);
+  if (!inp) return false;
+
+  if (task.accept && task.accept.some(a => normStr(a) === inp)) return true;
+
+  if (task.nums && task.nums.length) {
+    const inNums = (inp.match(/\d+/g) || []).map(Number);
+    if (inNums.length === task.nums.length) {
+      const a = [...inNums].sort((x, y) => x - y);
+      const b = [...task.nums].sort((x, y) => x - y);
+      if (a.every((v, i) => v === b[i])) return true;
+    }
+  }
+  return false;
+}
+
+/* ============================================================
+   ТАЙМЕР
+   ============================================================ */
+function fmtTime(sec) {
+  sec = Math.max(0, sec);
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return m + ':' + String(s).padStart(2, '0');
+}
+
+function startTimer() {
+  stopTimer();
+  T.timerLeft = 120;
+  T.timerTotal = 120;
+  T.timerId = setInterval(() => {
+    T.timerLeft--;
+    updateTimerUI();
+    if (T.timerLeft <= 0) {
+      stopTimer();
+      handleTimeout();
+    }
+  }, 1000);
+  updateTimerUI();
+}
+
+function stopTimer() {
+  if (T.timerId) {
+    clearInterval(T.timerId);
+    T.timerId = null;
+  }
+}
+
+function updateTimerUI() {
+  const el = document.getElementById('taskTimer');
+  if (!el) return;
+  el.textContent = '⏱ ' + fmtTime(T.timerLeft);
+  el.classList.toggle('timer-low', T.timerLeft <= 20);
+
+  const fill = document.getElementById('timerFill');
+  if (fill) {
+    fill.style.width = (T.timerLeft / T.timerTotal * 100) + '%';
+    fill.classList.toggle('timer-low', T.timerLeft <= 20);
+  }
+}
+
+function handleTimeout() {
+  if (T.answered) return;
+  T.answered = true;
+  const task = LEVELS[T.level][T.idx];
+  sfx('time');
+  showFb('no', `⏰ Время вышло! Правильный ответ: <b>${task.answer}</b>`);
+  document.getElementById('taskInput').disabled = true;
+  document.getElementById('taskCheck').disabled = true;
+  document.getElementById('taskNext').classList.remove('hidden');
+}
+
+/* ============================================================
+   ЗАДАЧИ
+   ============================================================ */
+function startLevel(level) {
+  T.level = level;
+  T.idx = 0;
+  T.score = 0;
+  T.answered = false;
+
+  document.getElementById('tasks-level-select').classList.add('hidden');
+  document.getElementById('tasks-view').classList.remove('hidden');
+  document.getElementById('tasks-complete').classList.add('hidden');
+
+  renderTask();
+  startTimer();
+}
+
+function renderTask() {
+  if (T.idx >= 20) {
+    showLevelComplete();
+    return;
+  }
+
+  const task = LEVELS[T.level][T.idx];
+  T.answered = false;
+
+  document.getElementById('taskNum').textContent = T.idx + 1;
+  document.getElementById('taskText').textContent = task.text;
+  document.getElementById('taskScore').textContent = T.score;
+
+  const input = document.getElementById('taskInput');
+  input.value = '';
+  input.disabled = false;
+  input.focus();
+
+  const check = document.getElementById('taskCheck');
+  check.disabled = false;
+
+  const fb = document.getElementById('taskFb');
+  fb.className = 'task-fb hidden';
+  fb.textContent = '';
+
+  document.getElementById('taskNext').classList.add('hidden');
+  document.getElementById('taskNext').textContent =
+    T.idx < 19 ? 'Следующая →' : 'Результат 🏆';
+
+  updateTimerUI();
+}
+
+function showFb(type, html) {
+  const fb = document.getElementById('taskFb');
+  fb.className = 'task-fb ' + type;
+  fb.innerHTML = html;
+  fb.classList.remove('hidden');
+}
+
+function checkTask() {
+  if (T.answered) return;
+  const input = document.getElementById('taskInput');
+  const val = input.value.trim();
+  if (!val) {
+    showFb('no', '✏️ Введи ответ или дождись, пока время выйдет.');
+    return;
+  }
+
+  const task = LEVELS[T.level][T.idx];
+  if (isCorrect(val, task)) {
+    T.answered = true;
+    stopTimer();
+    T.score++;
+    addXP(10);
+    sfx('ok');
+    showFb('ok', `✅ Верно! Правильный ответ: <b>${task.answer}</b>. +10 XP`);
+    input.disabled = true;
+    document.getElementById('taskCheck').disabled = true;
+    document.getElementById('taskNext').classList.remove('hidden');
+    document.getElementById('taskScore').textContent = T.score;
+  } else {
+    sfx('bad');
+    showFb('no', '❌ Неверно. Попробуй ещё раз или подумай!');
+    input.select();
+  }
+}
+
+function nextTask() {
+  stopTimer();
+  T.idx++;
+  if (T.idx >= 20) {
+    showLevelComplete();
+    return;
+  }
+  renderTask();
+  startTimer();
+}
+
+function showLevelComplete() {
+  stopTimer();
+  document.getElementById('tasks-view').classList.add('hidden');
+  document.getElementById('tasks-complete').classList.remove('hidden');
+
+  const score = T.score;
+  let emoji, title, msg;
+  if (score === 20) { emoji = '🏆'; title = 'Идеально!'; msg = 'Ты решил все 20 задач! Дракон в восторге!'; }
+  else if (score >= 16) { emoji = '🎉'; title = 'Отлично!'; msg = 'Почти всё решено! Ты настоящий мастер остатков!'; }
+  else if (score >= 10) { emoji = '💪'; title = 'Хорошо!'; msg = 'Ты на правильном пути! Попробуй ещё раз, чтобы улучшить результат.'; }
+  else { emoji = '🤔'; title = 'Попробуй ещё!'; msg = 'Ничего страшного — ошибка данные для роста! Возвращайся и попробуй снова.'; }
+
+  document.getElementById('lcEmoji').textContent = emoji;
+  document.getElementById('lcTitle').textContent = title;
+  document.getElementById('lcScore').textContent = score + ' / 20';
+  document.getElementById('lcMsg').textContent = msg;
+
+  sfx('win');
+}
+
+/* ============================================================
+   ПЕРЕКЛЮЧЕНИЕ ТАБОВ
+   ============================================================ */
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    const name = tab.dataset.tab;
+    T.tab = name;
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === tab));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.id === 'tab-' + name));
+  });
+});
+
+document.querySelectorAll('.subtab').forEach(sub => {
+  sub.addEventListener('click', () => {
+    const name = sub.dataset.sub;
+    T.sub = name;
+    document.querySelectorAll('.subtab').forEach(s => s.classList.toggle('active', s === sub));
+    document.querySelectorAll('.subview').forEach(v => v.classList.toggle('active', v.id === name + '-view'));
+    if (name === 'yesno') renderYesNo();
+  });
+});
+
+/* ============================================================
+   СОБЫТИЯ: ДА-НЕТ
+   ============================================================ */
+document.getElementById('ynYes').addEventListener('click', () => ynAnswer(true));
+document.getElementById('ynNo').addEventListener('click', () => ynAnswer(false));
+document.getElementById('ynNext').addEventListener('click', ynNext);
+
+/* ============================================================
+   СОБЫТИЯ: ЗАДАЧИ
+   ============================================================ */
+document.querySelectorAll('.level-card').forEach(card => {
+  card.addEventListener('click', () => {
+    sfx('click');
+    startLevel(Number(card.dataset.level));
+  });
+});
+
+document.getElementById('taskBack').addEventListener('click', () => {
+  stopTimer();
+  sfx('click');
+  document.getElementById('tasks-view').classList.add('hidden');
+  document.getElementById('tasks-level-select').classList.remove('hidden');
+});
+
+document.getElementById('taskCheck').addEventListener('click', checkTask);
+
+document.getElementById('taskInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    if (T.answered) {
+      if (!document.getElementById('taskNext').classList.contains('hidden')) nextTask();
+    } else {
+      checkTask();
+    }
+  }
+});
+
+document.getElementById('taskNext').addEventListener('click', nextTask);
+
+document.getElementById('lcBack').addEventListener('click', () => {
+  sfx('click');
+  document.getElementById('tasks-complete').classList.add('hidden');
+  document.getElementById('tasks-level-select').classList.remove('hidden');
+});
+
+/* ============================================================
+   ЗВУК ВКЛ/ВЫКЛ
+   ============================================================ */
+document.getElementById('soundBtn').addEventListener('click', () => {
+  S.soundOn = !S.soundOn;
+  saveState();
+  document.getElementById('soundBtn').textContent = S.soundOn ? '🔊' : '🔇';
+  if (S.soundOn) sfx('click');
+});
+
+/* ============================================================
+   РЕКЛАМНАЯ ПАНЕЛЬ (сворачиваемая)
+   ============================================================ */
+(function initPromo() {
+  const panel = document.getElementById('promoPanel');
+  const toggle = document.getElementById('promoToggle');
+  if (!panel || !toggle) return;
+
+  toggle.addEventListener('click', (e) => {
+    e.stopPropagation();
+    panel.classList.toggle('collapsed');
+    toggle.textContent = panel.classList.contains('collapsed') ? '▲' : '×';
+  });
+
+  panel.addEventListener('click', () => {
+    if (panel.classList.contains('collapsed')) {
+      panel.classList.remove('collapsed');
+      toggle.textContent = '×';
+    }
+  });
+
+  if (window.innerWidth < 700) {
+    panel.classList.add('collapsed');
+    toggle.textContent = '▲';
+  }
+})();
+
+/* ============================================================
+   ФОНОВЫЕ СИМВОЛЫ
+   ============================================================ */
+const bgCanvas = document.getElementById('bgCanvas');
+const bgCtx = bgCanvas.getContext('2d');
+let W = 0, H = 0, bgItems = [];
+
+const SYMS = ['🐉', '📦', '÷', '×', '−', '+', '=', '%', '⭐', '🔢', '⚙', '🏭', '💰', '📊', '1', '2', '3', '7', '9', '11'];
+const COLS = ['#f97316', '#f59e0b', '#8b5cf6', '#10b981', '#3b82f6', '#ec4899'];
+
+function makeBgItem() {
+  return {
+    x: Math.random() * W,
+    y: Math.random() * H,
+    ch: SYMS[Math.floor(Math.random() * SYMS.length)],
+    size: 16 + Math.random() * 22,
+    speed: 0.12 + Math.random() * 0.25,
+    drift: (Math.random() - 0.5) * 0.18,
+    rot: Math.random() * Math.PI * 2,
+    rotSpeed: (Math.random() - 0.5) * 0.006,
+    color: COLS[Math.floor(Math.random() * COLS.length)],
+    opacity: 0.12 + Math.random() * 0.18
+  };
+}
+
+function initBg() {
+  W = bgCanvas.width = window.innerWidth;
+  H = bgCanvas.height = window.innerHeight;
+  bgItems = [];
+  const count = Math.min(42, Math.floor((W * H) / 28000));
+  for (let i = 0; i < count; i++) bgItems.push(makeBgItem());
+}
+
+function loopBg() {
+  bgCtx.clearRect(0, 0, W, H);
+  for (const s of bgItems) {
+    s.y -= s.speed;
+    s.x += s.drift;
+    s.rot += s.rotSpeed;
+    if (s.y < -40) { s.y = H + 40; s.x = Math.random() * W; }
+    if (s.x < -40) s.x = W + 40;
+    if (s.x > W + 40) s.x = -40;
+
+    bgCtx.save();
+    bgCtx.translate(s.x, s.y);
+    bgCtx.rotate(s.rot);
+    bgCtx.globalAlpha = s.opacity;
+    bgCtx.fillStyle = s.color;
+    bgCtx.font = '800 ' + s.size + "px 'Segoe UI', system-ui, sans-serif";
+    bgCtx.textAlign = 'center';
+    bgCtx.textBaseline = 'middle';
+    bgCtx.fillText(s.ch, 0, 0);
+    bgCtx.restore();
+  }
+  requestAnimationFrame(loopBg);
+}
+
+window.addEventListener('resize', initBg);
+
+/* ============================================================
+   СТАРТ
+   ============================================================ */
+document.getElementById('xp').textContent = S.xp;
+document.getElementById('soundBtn').textContent = S.soundOn ? '🔊' : '🔇';
+renderChart();
+renderYesNo();
+initBg();
+loopBg();
+</script>
+</body>
+</html>
